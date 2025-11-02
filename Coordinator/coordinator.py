@@ -1,10 +1,11 @@
 #!/usr/bin/python3.8
 
 import argparse
+import asyncio
 import spade
 import time
 import random
-from spade.agent import Agent
+from spade.agent import Agent, DisconnectedException
 from spade.behaviour import FSMBehaviour, State
 from spade.message import Message
 from spade.template import Template
@@ -246,8 +247,7 @@ class Coordinator(Agent):
 
 
 
-if __name__ == "__main__":
-
+async def main():
     parser = argparse.ArgumentParser(description="Runs coordinator agent. He coordinates other exploit agents.")
     parser.add_argument("-jid", type=str, help="Coordinator agents JID for XMPP service", default="coordinator@localhost")
     parser.add_argument("-pwd", type=str, help="Coordinator agents password for XMPP service", default="coordinatorSecret")
@@ -256,15 +256,23 @@ if __name__ == "__main__":
 
     coordinator = Coordinator(jid=args.jid, pwd=args.pwd)
 
-    future = coordinator.start()
-    future.result()
+    try:
+        await coordinator.start()
+    except DisconnectedException as exc:
+        print(f"[Coordinator] XMPP bağlantısı qurulmadı: {exc}")
+        return
+    try:
+        while True:
+            await asyncio.sleep(1)
+    except asyncio.CancelledError:
+        pass
+    finally:
+        if coordinator.is_alive():
+            await coordinator.stop()
 
-    while True:
-        try:
-            time.sleep(1)
-        except KeyboardInterrupt:
-            break
 
-
-    coordinator.stop()
-    spade.quit_spade()
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

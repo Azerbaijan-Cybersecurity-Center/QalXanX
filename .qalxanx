@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -h "$SOURCE" ]]; do
+    DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+ROOT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+VENV_DIR="${ROOT_DIR}/.venv"
+PYTHON_BIN="${VENV_DIR}/bin/python"
+BOOTSTRAP_STAMP="${VENV_DIR}/.qalxanx_bootstrapped"
+
+VENV_ACTIVE=0
+cleanup() {
+    if (( VENV_ACTIVE == 1 )) && declare -F deactivate >/dev/null 2>&1; then
+        deactivate || true
+    fi
+}
+trap cleanup EXIT
+
+usage() {
+    local exit_code="${1:-1}"
+    echo "Usage: $(basename "$0") <target-url> [additional QalxanX options]"
+    echo "Example: $(basename "$0") example.com"
+    exit "$exit_code"
+}
+
+if [[ $# -lt 1 ]]; then
+    usage
+fi
+
+if [[ ! -d "$VENV_DIR" ]]; then
+    python3 -m venv "$VENV_DIR"
+fi
+
+source "${VENV_DIR}/bin/activate"
+VENV_ACTIVE=1
+
+if [[ ! -f "$BOOTSTRAP_STAMP" ]] || [[ "${ROOT_DIR}/requirements.txt" -nt "$BOOTSTRAP_STAMP" ]]; then
+    "$PYTHON_BIN" -m pip install --upgrade pip
+    "$PYTHON_BIN" -m pip install --upgrade -r "${ROOT_DIR}/requirements.txt"
+    touch "$BOOTSTRAP_STAMP"
+fi
+
+if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    usage 0
+fi
+
+if [[ "$1" == "-t" || "$1" == "--target" ]]; then
+    QALXANX_ARGS=("$@")
+else
+    QALXANX_ARGS=(-t "$1" "${@:2}")
+fi
+
+"${ROOT_DIR}/qalxanx" "${QALXANX_ARGS[@]}"

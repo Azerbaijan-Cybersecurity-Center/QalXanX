@@ -10,10 +10,10 @@ newline = "\n\n"
 report_header = """
 
     +---------------------+
-    |    MASAPT REPORT    |
+    |   QalxanX REPORT    |
     +---------------------+
 
-This document contains results of all tests that MASAPT
+This document contains results of all tests that QalxanX
 has conducted.
 
 """
@@ -211,6 +211,6 @@ def save_report_to_txt(report):
     # Path where 'reports' file is saved on the PC.
     rel_path = os.path.dirname(os.path.realpath(__file__))
 
-    with open(f"{rel_path}/reports/masapt_report_{time}.txt", "w") as txt_file:
+    with open(f"{rel_path}/reports/qalxanx_report_{time}.txt", "w") as txt_file:
         txt_file.write(report)
         txt_file.close()

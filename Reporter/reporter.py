@@ -1,10 +1,11 @@
 #!/usr/bin/python3.8
 
 import argparse
+import asyncio
 import spade
 import time
 import random
-from spade.agent import Agent
+from spade.agent import Agent, DisconnectedException
 from spade.behaviour import FSMBehaviour, State
 from spade.message import Message
 from spade.template import Template
@@ -207,8 +208,7 @@ class Reporter(Agent):
 
 
 
-if __name__ == "__main__":
-
+async def main():
     parser = argparse.ArgumentParser(description="Runs reporter agent. He creates reports from performed exploits.")
     parser.add_argument("-jid", type=str, help="Reporter agents JID for XMPP service", default="reporter@localhost")
     parser.add_argument("-pwd", type=str, help="Reporter agents password for XMPP service", default="reporterSecret")
@@ -217,15 +217,23 @@ if __name__ == "__main__":
 
     reporter = Reporter(jid=args.jid, pwd=args.pwd)
 
-    future = reporter.start()
-    future.result()
+    try:
+        await reporter.start()
+    except DisconnectedException as exc:
+        print(f"[Reporter] XMPP bağlantısı qurulmadı: {exc}")
+        return
+    try:
+        while True:
+            await asyncio.sleep(1)
+    except asyncio.CancelledError:
+        pass
+    finally:
+        if reporter.is_alive():
+            await reporter.stop()
 
-    while True:
-        try:
-            time.sleep(1)
-        except KeyboardInterrupt:
-            break
 
-
-    reporter.stop()
-    spade.quit_spade()
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

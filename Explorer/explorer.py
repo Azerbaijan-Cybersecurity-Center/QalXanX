@@ -1,10 +1,11 @@
 #!/usr/bin/python3.8
 
 import argparse
+import asyncio
 import spade
 import time
 import random
-from spade.agent import Agent
+from spade.agent import Agent, DisconnectedException
 from spade.behaviour import FSMBehaviour, State
 from spade.message import Message
 from spade.template import Template
@@ -173,8 +174,7 @@ class Explorer(Agent):
 
 
 
-if __name__ == "__main__":
-
+async def main():
     parser = argparse.ArgumentParser(description="Runs explorer agent.")
     parser.add_argument("-jid", type=str, help="Explorer agents JID for XMPP service", default="explorer@localhost")
     parser.add_argument("-pwd", type=str, help="Explorer agents password for XMPP service", default="explorerSecret")
@@ -184,14 +184,23 @@ if __name__ == "__main__":
 
     explorer = Explorer(jid=args.jid, pwd=args.pwd, target=args.target)
 
-    future = explorer.start()
-    future.result()
+    try:
+        await explorer.start()
+    except DisconnectedException as exc:
+        print(f"[Explorer] XMPP bağlantısı qurulmadı: {exc}")
+        return
+    try:
+        while True:
+            await asyncio.sleep(1)
+    except asyncio.CancelledError:
+        pass
+    finally:
+        if explorer.is_alive():
+            await explorer.stop()
 
-    while True:
-        try:
-            time.sleep(1)
-        except KeyboardInterrupt:
-            break
 
-    explorer.stop()
-    spade.quit_spade()
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

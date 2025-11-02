@@ -1,10 +1,10 @@
 
 
     +---------------------+
-    |    MASAPT REPORT    |
+    |   QalxanX REPORT    |
     +---------------------+
 
-This document contains results of all tests that MASAPT
+This document contains results of all tests that QalxanX
 has conducted.
 
 

@@ -1,10 +1,11 @@
 #!/usr/bin/python3.8
 
 import argparse
+import asyncio
 import spade
 import time
 import random
-from spade.agent import Agent
+from spade.agent import Agent, DisconnectedException
 from spade.behaviour import FSMBehaviour, State
 from spade.message import Message
 from spade.template import Template
@@ -237,8 +238,7 @@ class SQLinjector(Agent):
 
 
 
-if __name__ == "__main__":
-
+async def main():
     parser = argparse.ArgumentParser(description="Runs sqlinjector agent. He coordinates other exploit agents.")
     parser.add_argument("-jid", type=str, help="SQLinjector agents JID for XMPP service", default="sqlinjector@localhost")
     parser.add_argument("-pwd", type=str, help="SQLinjector agents password for XMPP service", default="injectorSecret")
@@ -247,15 +247,23 @@ if __name__ == "__main__":
 
     sqlinjector = SQLinjector(jid=args.jid, pwd=args.pwd)
 
-    future = sqlinjector.start()
-    future.result()
+    try:
+        await sqlinjector.start()
+    except DisconnectedException as exc:
+        print(f"[SQLinjector] XMPP bağlantısı qurulmadı: {exc}")
+        return
+    try:
+        while True:
+            await asyncio.sleep(1)
+    except asyncio.CancelledError:
+        pass
+    finally:
+        if sqlinjector.is_alive():
+            await sqlinjector.stop()
 
-    while True:
-        try:
-            time.sleep(1)
-        except KeyboardInterrupt:
-            break
 
-
-    sqlinjector.stop()
-    spade.quit_spade()
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
